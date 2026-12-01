@@ -1,4 +1,4 @@
-# docs/TICKETS.md
+# TICKETS — ADHD Companion (madnessgate44-debug/ADHD-)
 
 ---
 
