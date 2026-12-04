@@ -183,7 +183,12 @@ export default function App() {
   const [events, setEvents] = useState<EventLog[]>([]);
   const [dayState, setDayState] = useState<DayState | null>(null);
   
-  const [activeTab, setActiveTab] = useState<'home' | 'planner' | 'routines' | 'focus' | 'sleep' | 'capture' | 'insights' | 'settings'>('home');
+  const [activeTab, setActiveTab] = useState<'home' | 'planner' | 'routines' | 'focus' | 'sleep' | 'capture' | 'insights' | 'settings'>(() => {
+    // Deep link: ?tab=sleep opens straight on that tab, so a link can be shared.
+    const wanted = new URLSearchParams(window.location.search).get('tab');
+    const allowed = ['home', 'planner', 'routines', 'focus', 'sleep', 'capture', 'insights', 'settings'];
+    return (wanted && allowed.includes(wanted) ? wanted : 'home') as 'home' | 'planner' | 'routines' | 'focus' | 'sleep' | 'capture' | 'insights' | 'settings';
+  });
   const [loading, setLoading] = useState(true);
 
   // Reminder plumbing (service worker + system notifications)
@@ -3966,8 +3971,8 @@ export default function App() {
 const style = document.createElement('style');
 style.textContent = `
   @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(6px); }
-    to { opacity: 1; transform: translateY(0); }
+    from { opacity: 0; }
+    to { opacity: 1; }
   }
   .animate-fadeIn {
     animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
