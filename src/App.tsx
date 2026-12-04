@@ -2585,16 +2585,47 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* Hand-crafted SVG Chart for Medication Adherence */}
-                  <div className="border border-[#E4DFD5] p-4 rounded-xl space-y-2">
-                    <span className="text-xs font-bold uppercase tracking-wider text-[#1F6F63]">Weekly Task Completion Rate</span>
-                    <div className="h-28 flex items-end justify-between px-4 pt-4 border-b border-[#E4DFD5]">
-                      <div className="w-10 bg-[#1F6F63]/20 h-10 rounded-t-lg flex items-center justify-center text-[9px] font-bold">Mon</div>
-                      <div className="w-10 bg-[#1F6F63]/30 h-16 rounded-t-lg flex items-center justify-center text-[9px] font-bold">Tue</div>
-                      <div className="w-10 bg-[#1F6F63]/40 h-20 rounded-t-lg flex items-center justify-center text-[9px] font-bold">Wed</div>
-                      <div className="w-10 bg-[#1F6F63]/50 h-14 rounded-t-lg flex items-center justify-center text-[9px] font-bold">Thu</div>
-                      <div className="w-10 bg-[#1F6F63] h-24 rounded-t-lg flex items-center justify-center text-[9px] font-bold text-white text-white">Today</div>
-                    </div>
+                  {/* Real 7-day completion chart, built from your own event log */}
+                  <div data-testid="week-chart" className="border border-[#E4DFD5] p-4 rounded-xl space-y-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#1F6F63]">Tasks finished, last 7 days</span>
+                    {(() => {
+                      const localKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                      const counts: Record<string, number> = {};
+                      events.forEach(e => {
+                        if (e.type !== 'task_completed') return;
+                        const k = localKey(new Date(e.timestamp));
+                        counts[k] = (counts[k] || 0) + 1;
+                      });
+                      const days = Array.from({ length: 7 }, (_, i) => {
+                        const d = new Date();
+                        d.setDate(d.getDate() - (6 - i));
+                        const k = localKey(d);
+                        return { key: k, letter: ['S', 'M', 'T', 'W', 'T', 'F', 'S'][d.getDay()], count: counts[k] || 0, isToday: i === 6 };
+                      });
+                      const max = Math.max(1, ...days.map(d => d.count));
+                      const total = days.reduce((s, d) => s + d.count, 0);
+                      if (total === 0) {
+                        return (
+                          <p className="text-xs text-[#6B7075] py-6 text-center">
+                            Nothing finished in the last 7 days yet. Tick one thing off and this chart starts filling itself.
+                          </p>
+                        );
+                      }
+                      return (
+                        <div className="h-32 flex items-end justify-between px-2 pt-4 border-b border-[#E4DFD5]">
+                          {days.map(d => (
+                            <div key={d.key} className="flex flex-col items-center gap-1 w-8" title={`${d.key}: ${d.count} finished`}>
+                              <span className="text-[9px] font-bold text-[#1F6F63]">{d.count > 0 ? d.count : ''}</span>
+                              <div
+                                className={`w-6 rounded-t-lg ${d.isToday ? 'bg-[#1F6F63]' : 'bg-[#1F6F63]/30'}`}
+                                style={{ height: `${d.count === 0 ? 3 : Math.max(10, Math.round((d.count / max) * 84))}px` }}
+                              />
+                              <span className={`text-[9px] font-bold ${d.isToday ? 'text-[#1F6F63]' : 'text-[#6B7075]'}`}>{d.letter}</span>
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
               </div>
