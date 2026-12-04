@@ -3285,7 +3285,7 @@ export default function App() {
       {/* ============================================================
           BOTTOM PERSISTENT NAVIGATION BAR
           ============================================================ */}
-      <nav className="fixed bottom-0 left-0 right-0 bg-[#F6F3ED]/95 backdrop-blur-md border-t border-[#1F6F63]/20 py-2 px-1 flex justify-around items-center z-40 shadow-lg">
+      <nav className="fixed bottom-0 left-0 right-0 bg-[#F6F3ED] border-t border-[#1F6F63]/20 py-2 px-1 flex justify-around items-center z-[60] shadow-lg">
         <button 
           onClick={() => setActiveTab('home')}
           className={`flex-1 flex flex-col items-center justify-center p-1 rounded-xl transition-all ${activeTab === 'home' ? 'text-[#1F6F63] font-bold scale-105' : 'text-[#6B7075] scale-95 hover:text-[#1F6F63]'}`}
