@@ -4,8 +4,20 @@ import {
   AlertTriangle, Trash2, Plus, Check, Sparkles, Clock, 
   ArrowRight, X, Play, Pause, Square, Undo, ShieldAlert,
   ChevronRight, Download, Upload, RefreshCw, Volume2, Shield,
-  Send, Copy, FileText, Share2, Flame, Award, CheckSquare
+  Send, Copy, FileText, Share2, Flame, Award, CheckSquare, Bell, Moon
 } from 'lucide-react';
+import SleepTab from './SleepTab';
+import {
+  askPermission,
+  buildTodayReminders,
+  dueNow,
+  markFired,
+  missedSince,
+  notify,
+  permissionState,
+  registerServiceWorker,
+  visibleNotificationCount
+} from './reminders';
 
 // ============================================================
 // TYPES & SCHEMAS
@@ -171,8 +183,18 @@ export default function App() {
   const [events, setEvents] = useState<EventLog[]>([]);
   const [dayState, setDayState] = useState<DayState | null>(null);
   
-  const [activeTab, setActiveTab] = useState<'home' | 'planner' | 'routines' | 'focus' | 'capture' | 'insights' | 'settings'>('home');
+  const [activeTab, setActiveTab] = useState<'home' | 'planner' | 'routines' | 'focus' | 'sleep' | 'capture' | 'insights' | 'settings'>('home');
   const [loading, setLoading] = useState(true);
+
+  // Reminder plumbing (service worker + system notifications)
+  const [notifPerm, setNotifPerm] = useState<NotificationPermission | 'unsupported'>(
+    typeof Notification !== 'undefined' ? Notification.permission : 'unsupported'
+  );
+  const [swReady, setSwReady] = useState(false);
+  const [lastNotif, setLastNotif] = useState<{ title: string; at: string; via: string } | null>(null);
+  const [reminderBanner, setReminderBanner] = useState<{ title: string; body: string; missed?: boolean } | null>(null);
+  const [notifCount, setNotifCount] = useState<number>(0);
+  const reminderTickRef = useRef<number>(0);
 
   // Overlay states
   const [showOnboarding, setShowOnboarding] = useState(false);
@@ -348,6 +370,88 @@ export default function App() {
       setJourneyDate(sorted[0].date);
     }
   }, [dailyReports, journeyDate]);
+
+  // ============================================================
+  // REMINDERS: register the service worker, then check due times
+  // ============================================================
+  useEffect(() => {
+    let cancelled = false;
+    registerServiceWorker().then((reg) => {
+      if (!cancelled) setSwReady(!!reg);
+    });
+    return () => { cancelled = true; };
+  }, []);
+
+  const runReminderTick = async (announceMissed = false) => {
+    const now = Date.now();
+    if (now - reminderTickRef.current < 5000) return;
+    reminderTickRef.current = now;
+
+    const list = buildTodayReminders(medications, routines, new Date(now));
+    const due = dueNow(list, now);
+
+    for (const r of due) {
+      const via = await notify(r.title, r.body, r.key);
+      markFired(r.key, now);
+      setLastNotif({ title: r.title, at: new Date(now).toLocaleTimeString(), via });
+      setReminderBanner({ title: r.title, body: r.body });
+      logEvent('reminder_fired', 'reminder', r.key, { kind: r.kind, time: r.time, via });
+    }
+
+    if (announceMissed) {
+      const missed = missedSince(list, now);
+      if (missed.length > 0) {
+        const first = missed[missed.length - 1];
+        setReminderBanner({
+          title: `Missed: ${first.title}`,
+          body: `${first.body} It was set for ${first.time}.`,
+          missed: true
+        });
+      }
+    }
+
+    setNotifCount(await visibleNotificationCount());
+  };
+
+  useEffect(() => {
+    if (loading) return;
+    runReminderTick(true);
+    const id = window.setInterval(() => runReminderTick(false), 20000);
+    const onVisible = () => { if (document.visibilityState === 'visible') runReminderTick(true); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [loading, medications, routines]);
+
+  const enableReminders = async () => {
+    const perm = await askPermission();
+    setNotifPerm(perm);
+    if (perm !== 'granted') return;
+    const via = await notify(
+      'Reminders are on',
+      'This is what a reminder will look like. Everything stays on this phone.',
+      'wl-welcome'
+    );
+    setLastNotif({ title: 'Reminders are on', at: new Date().toLocaleTimeString(), via });
+    setNotifCount(await visibleNotificationCount());
+  };
+
+  const sendTestReminder = async () => {
+    if (permissionState() !== 'granted') {
+      const perm = await askPermission();
+      setNotifPerm(perm);
+      if (perm !== 'granted') return;
+    }
+    const via = await notify(
+      'Test reminder',
+      'If you can see this, reminders reach your phone while the app is open.',
+      'wl-test'
+    );
+    setLastNotif({ title: 'Test reminder', at: new Date().toLocaleTimeString(), via });
+    setNotifCount(await visibleNotificationCount());
+  };
 
   // Save triggers
   const saveTasks = (newTasks: Task[]) => {
@@ -1488,6 +1592,23 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#F6F3ED] text-[#22262B] font-public-sans pb-28">
+      {/* Reminder banner (in-app, also fires when the system notification does) */}
+      {reminderBanner && (
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-white border border-[#1F6F63]/30 rounded-2xl shadow-xl p-4 flex gap-3 items-start">
+          <Bell className="w-5 h-5 text-[#1F6F63] mt-0.5 shrink-0" />
+          <div className="flex-1 min-w-0">
+            <p className="text-[10px] uppercase tracking-widest font-bold text-[#1F6F63]">
+              {reminderBanner.missed ? 'Missed reminder' : 'Reminder'}
+            </p>
+            <p className="text-sm font-semibold text-[#22262B]">{reminderBanner.title}</p>
+            <p className="text-xs text-[#6B7075]">{reminderBanner.body}</p>
+          </div>
+          <button onClick={() => setReminderBanner(null)} aria-label="Dismiss reminder" className="text-[#6B7075] hover:text-[#22262B]">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
       {/* Dopamine Reward Notification Popup */}
       {rewardAnimation && (
         <div className="fixed top-24 left-1/2 -translate-x-1/2 z-50 bg-gradient-to-r from-[#153F38] to-[#1F6F63] border-2 border-yellow-400 text-white px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-4 animate-bounce border-dashed">
@@ -1550,7 +1671,8 @@ export default function App() {
         </div>
       </header>
 
-      {/* Dopamine Level / Attention Shield Charge Bar */}
+      {/* Dopamine Level / Attention Shield Charge Bar (hidden at night) */}
+      {activeTab !== 'sleep' && (
       <div className="bg-[#153F38] text-white py-2 px-6 border-b border-[#1F6F63]/30 shadow-inner">
         <div className="max-w-4xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
           <div className="flex items-center gap-2">
@@ -1572,15 +1694,18 @@ export default function App() {
           </div>
         </div>
       </div>
+      )}
 
       <main className="max-w-4xl mx-auto px-4 py-6">
-        {/* Coach Quote Widget */}
+        {/* Coach Quote Widget (hidden at night) */}
+        {activeTab !== 'sleep' && (
         <div className="bg-[#1F6F63]/5 border-l-4 border-[#1F6F63] p-4 rounded-r-2xl mb-6">
           <p className="italic text-sm text-[#2c3138]">
             "ADHD is not a planning failure. It is a transition and initiation threshold. Break everything down until the first physical action is laughably easy."
           </p>
           <p className="text-xs font-semibold text-[#1F6F63] mt-1.5">— Coach Hisham Lansari</p>
         </div>
+        )}
 
         {/* ============================================================
             TAB 1: HOME (ADAPTIVE INTERFACE)
@@ -2248,6 +2373,10 @@ export default function App() {
         {/* ============================================================
             TAB 5: CAPTURE
             ============================================================ */}
+        {activeTab === 'sleep' && (
+          <SleepTab />
+        )}
+
         {activeTab === 'capture' && (
           <div className="space-y-6 animate-fadeIn">
             {/* ZERO FRICTION CAPTURE INPUT */}
@@ -3009,6 +3138,58 @@ export default function App() {
               </button>
             </div>
 
+            {/* REMINDERS */}
+            <div className="bg-white border border-[#E4DFD5] p-6 rounded-3xl shadow-sm space-y-3">
+              <div className="flex items-center gap-2">
+                <Bell className="w-5 h-5 text-[#1F6F63]" />
+                <h2 className="text-lg font-fraunces font-medium text-[#153F38]">Reminders that reach your phone</h2>
+              </div>
+              <p className="text-xs text-[#6B7075] leading-relaxed">
+                Medication times, routine times and a 21:30 wind-down are sent as phone notifications while the app is open, in the foreground or in a background tab. A web app cannot wake itself once the phone has fully closed it, so anything missed is shown here the next time you open the app.
+              </p>
+
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-[#22262B]">Permission</span>
+                <span data-testid="notif-permission" className={notifPerm === 'granted' ? 'text-[#1F6F63] font-semibold' : 'text-[#6B7075]'}>
+                  {notifPerm === 'granted' ? 'Allowed' : notifPerm === 'denied' ? 'Blocked in browser settings' : notifPerm === 'unsupported' ? 'Not supported here' : 'Not asked yet'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-[#22262B]">Offline worker</span>
+                <span className={swReady ? 'text-[#1F6F63] font-semibold' : 'text-[#6B7075]'}>{swReady ? 'Registered' : 'Not registered yet'}</span>
+              </div>
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-[#22262B]">Showing now</span>
+                <span data-testid="notif-count" className="text-[#22262B]">{notifCount} notification(s)</span>
+              </div>
+              {lastNotif && (
+                <div data-testid="last-notif" className="text-xs bg-[#F6F3ED] border border-[#E4DFD5] rounded-xl p-3">
+                  Last notification: <strong>{lastNotif.title}</strong> at {lastNotif.at} via {lastNotif.via}
+                </div>
+              )}
+
+              <div className="flex flex-wrap gap-2 pt-1">
+                {notifPerm === 'granted' ? (
+                  <span className="bg-[#1F6F63]/10 text-[#1F6F63] text-xs font-bold py-2 px-4 rounded-full flex items-center gap-1.5">
+                    <Check className="w-3.5 h-3.5" /> Reminders are on
+                  </span>
+                ) : (
+                  <button
+                    onClick={enableReminders}
+                    className="bg-[#1F6F63] hover:bg-[#153F38] text-white text-xs font-bold py-2 px-4 rounded-full flex items-center gap-1.5"
+                  >
+                    <Bell className="w-3.5 h-3.5" /> Turn on reminders
+                  </button>
+                )}
+                <button
+                  onClick={sendTestReminder}
+                  className="bg-white border border-[#E4DFD5] hover:bg-[#F6F3ED] text-[#1F6F63] text-xs font-bold py-2 px-4 rounded-full"
+                >
+                  Send a test notification
+                </button>
+              </div>
+            </div>
+
             {/* PREFERENCES */}
             <div className="bg-white border border-[#E4DFD5] p-6 rounded-3xl shadow-sm space-y-4">
               <h2 className="text-lg font-fraunces font-medium text-[#153F38]">Support Settings</h2>
@@ -3075,7 +3256,7 @@ export default function App() {
             <div className="bg-white border border-[#E4DFD5] p-6 rounded-3xl shadow-sm space-y-4">
               <h2 className="text-lg font-fraunces font-medium text-[#153F38]">Account & Data Privacy</h2>
               <p className="text-xs text-[#6B7075]">
-                Your tasks, routines, medication log and daily logs are stored only in this browser. When you use an AI feature, the text it needs is sent to this app's server and on to Google's Gemini service: the task title (breakdown), the note you capture (capture processing), or your recent activity log with task and routine titles plus your quiz answers (coach insights). Medication names and logs are never sent. Nothing else leaves your device. Export a copy of your data or restore it anytime.
+                Your tasks, routines, medication log and daily logs are stored only in this browser. When you use an AI feature, the text it needs is sent to this app's server and on to Google's Gemini service: the task title (breakdown), the note you capture (capture processing), or your recent activity log with task and routine titles plus your quiz answers (coach insights). Medication names and logs stay on this device; they can only reach the AI if you type them into a task title or a captured note. Nothing else leaves your device. Export a copy of your data or restore it anytime.
               </p>
 
               <div className="flex flex-wrap gap-2">
@@ -3107,52 +3288,59 @@ export default function App() {
       <nav className="fixed bottom-0 left-0 right-0 bg-[#F6F3ED]/95 backdrop-blur-md border-t border-[#1F6F63]/20 py-2 px-1 flex justify-around items-center z-40 shadow-lg">
         <button 
           onClick={() => setActiveTab('home')}
-          className={`flex flex-col items-center justify-center p-2 rounded-xl transition-all ${activeTab === 'home' ? 'text-[#1F6F63] font-bold scale-105' : 'text-[#6B7075] scale-95 hover:text-[#1F6F63]'}`}
+          className={`flex-1 flex flex-col items-center justify-center p-1 rounded-xl transition-all ${activeTab === 'home' ? 'text-[#1F6F63] font-bold scale-105' : 'text-[#6B7075] scale-95 hover:text-[#1F6F63]'}`}
         >
           <Home className="w-5.5 h-5.5" />
-          <span className="text-[10px] mt-0.5 uppercase tracking-wider font-semibold">Home</span>
+          <span className="text-[8px] mt-0.5 uppercase tracking-wider font-semibold">Home</span>
         </button>
         <button 
           onClick={() => setActiveTab('planner')}
-          className={`flex flex-col items-center justify-center p-2 rounded-xl transition-all ${activeTab === 'planner' ? 'text-[#1F6F63] font-bold scale-105' : 'text-[#6B7075] scale-95 hover:text-[#1F6F63]'}`}
+          className={`flex-1 flex flex-col items-center justify-center p-1 rounded-xl transition-all ${activeTab === 'planner' ? 'text-[#1F6F63] font-bold scale-105' : 'text-[#6B7075] scale-95 hover:text-[#1F6F63]'}`}
         >
           <Calendar className="w-5.5 h-5.5" />
-          <span className="text-[10px] mt-0.5 uppercase tracking-wider font-semibold">Planner</span>
+          <span className="text-[8px] mt-0.5 uppercase tracking-wider font-semibold">Planner</span>
         </button>
         <button 
           onClick={() => setActiveTab('routines')}
-          className={`flex flex-col items-center justify-center p-2 rounded-xl transition-all ${activeTab === 'routines' ? 'text-[#1F6F63] font-bold scale-105' : 'text-[#6B7075] scale-95 hover:text-[#1F6F63]'}`}
+          className={`flex-1 flex flex-col items-center justify-center p-1 rounded-xl transition-all ${activeTab === 'routines' ? 'text-[#1F6F63] font-bold scale-105' : 'text-[#6B7075] scale-95 hover:text-[#1F6F63]'}`}
         >
           <RotateCw className="w-5.5 h-5.5" />
-          <span className="text-[10px] mt-0.5 uppercase tracking-wider font-semibold">Routines</span>
+          <span className="text-[8px] mt-0.5 uppercase tracking-wider font-semibold">Routines</span>
         </button>
         <button 
           onClick={() => setActiveTab('focus')}
-          className={`flex flex-col items-center justify-center p-2 rounded-xl transition-all ${activeTab === 'focus' ? 'text-[#1F6F63] font-bold scale-105' : 'text-[#6B7075] scale-95 hover:text-[#1F6F63]'}`}
+          className={`flex-1 flex flex-col items-center justify-center p-1 rounded-xl transition-all ${activeTab === 'focus' ? 'text-[#1F6F63] font-bold scale-105' : 'text-[#6B7075] scale-95 hover:text-[#1F6F63]'}`}
         >
           <Target className="w-5.5 h-5.5" />
-          <span className="text-[10px] mt-0.5 uppercase tracking-wider font-semibold">Focus</span>
+          <span className="text-[8px] mt-0.5 uppercase tracking-wider font-semibold">Focus</span>
+        </button>
+        <button 
+          onClick={() => setActiveTab('sleep')}
+          className={`flex-1 flex flex-col items-center justify-center p-1 rounded-xl transition-all ${activeTab === 'sleep' ? 'text-[#1F6F63] font-bold scale-105' : 'text-[#6B7075] scale-95 hover:text-[#1F6F63]'}`}
+        >
+          <Moon className="w-5 h-5" />
+          <span className="text-[8px] mt-0.5 uppercase tracking-wider font-semibold">Sleep</span>
         </button>
         <button 
           onClick={() => setActiveTab('capture')}
-          className={`flex flex-col items-center justify-center p-2 rounded-xl transition-all ${activeTab === 'capture' ? 'text-[#1F6F63] font-bold scale-105' : 'text-[#6B7075] scale-95 hover:text-[#1F6F63]'}`}
+          className={`flex-1 flex flex-col items-center justify-center p-1 rounded-xl transition-all ${activeTab === 'capture' ? 'text-[#1F6F63] font-bold scale-105' : 'text-[#6B7075] scale-95 hover:text-[#1F6F63]'}`}
         >
           <Zap className="w-5.5 h-5.5" />
-          <span className="text-[10px] mt-0.5 uppercase tracking-wider font-semibold">Capture</span>
+          <span className="text-[8px] mt-0.5 uppercase tracking-wider font-semibold">Capture</span>
         </button>
         <button 
           onClick={() => setActiveTab('insights')}
-          className={`flex flex-col items-center justify-center p-2 rounded-xl transition-all ${activeTab === 'insights' ? 'text-[#1F6F63] font-bold scale-105' : 'text-[#6B7075] scale-95 hover:text-[#1F6F63]'}`}
+          className={`flex-1 flex flex-col items-center justify-center p-1 rounded-xl transition-all ${activeTab === 'insights' ? 'text-[#1F6F63] font-bold scale-105' : 'text-[#6B7075] scale-95 hover:text-[#1F6F63]'}`}
         >
           <BarChart2 className="w-5.5 h-5.5" />
-          <span className="text-[10px] mt-0.5 uppercase tracking-wider font-semibold">Insights</span>
+          <span className="text-[8px] mt-0.5 uppercase tracking-wider font-semibold">Insights</span>
         </button>
         <button 
           onClick={() => setActiveTab('settings')}
-          className={`flex flex-col items-center justify-center p-2 rounded-xl transition-all ${activeTab === 'settings' ? 'text-[#1F6F63] font-bold scale-105' : 'text-[#6B7075] scale-95 hover:text-[#1F6F63]'}`}
+          className={`flex-1 flex flex-col items-center justify-center p-1 rounded-xl transition-all ${activeTab === 'settings' ? 'text-[#1F6F63] font-bold scale-105' : 'text-[#6B7075] scale-95 hover:text-[#1F6F63]'}`}
         >
           <Settings className="w-5.5 h-5.5" />
-          <span className="text-[10px] mt-0.5 uppercase tracking-wider font-semibold">Config</span>
+          <span className="text-[8px] mt-0.5 uppercase tracking-wider font-semibold">Config</span>
         </button>
       </nav>
 

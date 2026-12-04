@@ -1,0 +1,341 @@
+{
+ "sounds": [
+  {
+   "id": "rain",
+   "name": "Rain",
+   "emoji": "🌧",
+   "file": "audio/s-rain.opus",
+   "bytes": 163219
+  },
+  {
+   "id": "storm",
+   "name": "Thunder",
+   "emoji": "⛈",
+   "file": "audio/s-storm.opus",
+   "bytes": 161373
+  },
+  {
+   "id": "ocean",
+   "name": "Ocean",
+   "emoji": "🌊",
+   "file": "audio/s-ocean.opus",
+   "bytes": 156953
+  },
+  {
+   "id": "brown",
+   "name": "Brown noise",
+   "emoji": "🟤",
+   "file": "audio/s-brown.opus",
+   "bytes": 162236
+  },
+  {
+   "id": "pink",
+   "name": "Pink noise",
+   "emoji": "🌸",
+   "file": "audio/s-pink.opus",
+   "bytes": 162836
+  },
+  {
+   "id": "white",
+   "name": "White noise",
+   "emoji": "⚪",
+   "file": "audio/s-white.opus",
+   "bytes": 159483
+  },
+  {
+   "id": "fan",
+   "name": "Fan",
+   "emoji": "🌀",
+   "file": "audio/s-fan.opus",
+   "bytes": 166872
+  },
+  {
+   "id": "plane",
+   "name": "Airplane",
+   "emoji": "✈️",
+   "file": "audio/s-plane.opus",
+   "bytes": 165555
+  },
+  {
+   "id": "fire",
+   "name": "Campfire",
+   "emoji": "🔥",
+   "file": "audio/s-fire.opus",
+   "bytes": 155915
+  },
+  {
+   "id": "night",
+   "name": "Night",
+   "emoji": "🌙",
+   "file": "audio/s-night.opus",
+   "bytes": 194520
+  },
+  {
+   "id": "wind",
+   "name": "Wind",
+   "emoji": "🍃",
+   "file": "audio/s-wind.opus",
+   "bytes": 159541
+  },
+  {
+   "id": "river",
+   "name": "River",
+   "emoji": "🏞",
+   "file": "audio/s-river.opus",
+   "bytes": 161257
+  },
+  {
+   "id": "waterfall",
+   "name": "Waterfall",
+   "emoji": "💧",
+   "file": "audio/s-waterfall.opus",
+   "bytes": 163731
+  },
+  {
+   "id": "train",
+   "name": "Train",
+   "emoji": "🚆",
+   "file": "audio/s-train.opus",
+   "bytes": 166750
+  },
+  {
+   "id": "laundry",
+   "name": "Laundry",
+   "emoji": "🧺",
+   "file": "audio/s-laundry.opus",
+   "bytes": 209107
+  },
+  {
+   "id": "dryer",
+   "name": "Dryer",
+   "emoji": "🌀",
+   "file": "audio/s-dryer.opus",
+   "bytes": 167075
+  },
+  {
+   "id": "purr",
+   "name": "Cat purr",
+   "emoji": "🐈",
+   "file": "audio/s-purr.opus",
+   "bytes": 147399
+  },
+  {
+   "id": "heartbeat",
+   "name": "Heartbeat",
+   "emoji": "💓",
+   "file": "audio/s-heartbeat.opus",
+   "bytes": 140127
+  }
+ ],
+ "stories": [
+  {
+   "id": "st-bidaya-ch1",
+   "lang": "ar",
+   "dir": "rtl",
+   "book": "البداية والنهاية",
+   "author": "ابن كثير",
+   "chapter": "الفصل الأول: مقدمة المؤلف",
+   "file": "audio/st-bidaya-ch1.opus",
+   "text": "texts/tx-bidaya-ch1.txt",
+   "seconds": 1120
+  },
+  {
+   "id": "st-bidaya-ch2",
+   "lang": "ar",
+   "dir": "rtl",
+   "book": "البداية والنهاية",
+   "author": "ابن كثير",
+   "chapter": "الفصل الثاني: فصل في خلق السماوات والأرض",
+   "file": "audio/st-bidaya-ch2.opus",
+   "text": "texts/tx-bidaya-ch2.txt",
+   "seconds": 887
+  },
+  {
+   "id": "st-bidaya-ch3",
+   "lang": "ar",
+   "dir": "rtl",
+   "book": "البداية والنهاية",
+   "author": "ابن كثير",
+   "chapter": "الفصل الثالث: تابع خلق السماوات والأرض",
+   "file": "audio/st-bidaya-ch3.opus",
+   "text": "texts/tx-bidaya-ch3.txt",
+   "seconds": 879
+  },
+  {
+   "id": "st-bidaya-ch4",
+   "lang": "ar",
+   "dir": "rtl",
+   "book": "البداية والنهاية",
+   "author": "ابن كثير",
+   "chapter": "الفصل الرابع",
+   "file": "audio/st-bidaya-ch4.opus",
+   "text": "texts/tx-bidaya-ch4.txt",
+   "seconds": 908
+  },
+  {
+   "id": "st-bidaya-ch5",
+   "lang": "ar",
+   "dir": "rtl",
+   "book": "البداية والنهاية",
+   "author": "ابن كثير",
+   "chapter": "الفصل الخامس",
+   "file": "audio/st-bidaya-ch5.opus",
+   "text": "texts/tx-bidaya-ch5.txt",
+   "seconds": 965
+  },
+  {
+   "id": "st-tabari-ch1",
+   "lang": "ar",
+   "dir": "rtl",
+   "book": "تاريخ الرسل والملوك",
+   "author": "الطبري",
+   "chapter": "الفصل الأول: مقدمة المؤلف",
+   "file": "audio/st-tabari-ch1.opus",
+   "text": "texts/tx-tabari-ch1.txt",
+   "seconds": 958
+  },
+  {
+   "id": "st-tabari-ch2",
+   "lang": "ar",
+   "dir": "rtl",
+   "book": "تاريخ الرسل والملوك",
+   "author": "الطبري",
+   "chapter": "الفصل الثاني: القول في الزمان",
+   "file": "audio/st-tabari-ch2.opus",
+   "text": "texts/tx-tabari-ch2.txt",
+   "seconds": 829
+  },
+  {
+   "id": "st-tabari-ch3",
+   "lang": "ar",
+   "dir": "rtl",
+   "book": "تاريخ الرسل والملوك",
+   "author": "الطبري",
+   "chapter": "الفصل الثالث",
+   "file": "audio/st-tabari-ch3.opus",
+   "text": "texts/tx-tabari-ch3.txt",
+   "seconds": 924
+  },
+  {
+   "id": "st-tabari-ch4",
+   "lang": "ar",
+   "dir": "rtl",
+   "book": "تاريخ الرسل والملوك",
+   "author": "الطبري",
+   "chapter": "الفصل الرابع",
+   "file": "audio/st-tabari-ch4.opus",
+   "text": "texts/tx-tabari-ch4.txt",
+   "seconds": 952
+  },
+  {
+   "id": "st-kamil-ch1",
+   "lang": "ar",
+   "dir": "rtl",
+   "book": "الكامل في التاريخ",
+   "author": "ابن الأثير",
+   "chapter": "الفصل الأول: مقدمة المؤلف",
+   "file": "audio/st-kamil-ch1.opus",
+   "text": "texts/tx-kamil-ch1.txt",
+   "seconds": 913
+  },
+  {
+   "id": "st-kamil-ch2",
+   "lang": "ar",
+   "dir": "rtl",
+   "book": "الكامل في التاريخ",
+   "author": "ابن الأثير",
+   "chapter": "الفصل الثاني: ذكر الوقت الذي ابتدئ فيه بعمل التاري",
+   "file": "audio/st-kamil-ch2.opus",
+   "text": "texts/tx-kamil-ch2.txt",
+   "seconds": 1105
+  },
+  {
+   "id": "st-kamil-ch3",
+   "lang": "ar",
+   "dir": "rtl",
+   "book": "الكامل في التاريخ",
+   "author": "ابن الأثير",
+   "chapter": "الفصل الثالث",
+   "file": "audio/st-kamil-ch3.opus",
+   "text": "texts/tx-kamil-ch3.txt",
+   "seconds": 990
+  },
+  {
+   "id": "st-kamil-ch4",
+   "lang": "ar",
+   "dir": "rtl",
+   "book": "الكامل في التاريخ",
+   "author": "ابن الأثير",
+   "chapter": "الفصل الرابع",
+   "file": "audio/st-kamil-ch4.opus",
+   "text": "texts/tx-kamil-ch4.txt",
+   "seconds": 983
+  },
+  {
+   "id": "st-en-wind-ch1",
+   "lang": "en",
+   "dir": "ltr",
+   "book": "The Wind in the Willows",
+   "author": "Kenneth Grahame",
+   "chapter": "The River Bank, part 1",
+   "file": "audio/st-en-wind-ch1.opus",
+   "text": "texts/wind-ch1.txt",
+   "seconds": 786
+  },
+  {
+   "id": "st-en-wind-ch2",
+   "lang": "en",
+   "dir": "ltr",
+   "book": "The Wind in the Willows",
+   "author": "Kenneth Grahame",
+   "chapter": "The River Bank, part 2",
+   "file": "audio/st-en-wind-ch2.opus",
+   "text": "texts/wind-ch2.txt",
+   "seconds": 809
+  },
+  {
+   "id": "st-en-med-ch1",
+   "lang": "en",
+   "dir": "ltr",
+   "book": "Meditations",
+   "author": "Marcus Aurelius",
+   "chapter": "Book Two, part 1",
+   "file": "audio/st-en-med-ch1.opus",
+   "text": "texts/med-ch1.txt",
+   "seconds": 790
+  },
+  {
+   "id": "st-en-med-ch2",
+   "lang": "en",
+   "dir": "ltr",
+   "book": "Meditations",
+   "author": "Marcus Aurelius",
+   "chapter": "Book Two, part 2",
+   "file": "audio/st-en-med-ch2.opus",
+   "text": "texts/med-ch2.txt",
+   "seconds": 917
+  },
+  {
+   "id": "st-en-alice-ch1",
+   "lang": "en",
+   "dir": "ltr",
+   "book": "Alice's Adventures in Wonderland",
+   "author": "Lewis Carroll",
+   "chapter": "Down the Rabbit-Hole",
+   "file": "audio/st-en-alice-ch1.opus",
+   "text": "texts/alice-ch1.txt",
+   "seconds": 782
+  },
+  {
+   "id": "st-en-alice-ch2",
+   "lang": "en",
+   "dir": "ltr",
+   "book": "Alice's Adventures in Wonderland",
+   "author": "Lewis Carroll",
+   "chapter": "Down the Rabbit-Hole, part 2",
+   "file": "audio/st-en-alice-ch2.opus",
+   "text": "texts/alice-ch2.txt",
+   "seconds": 797
+  }
+ ]
+}
