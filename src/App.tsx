@@ -1,10 +1,24 @@
 import React, { useState, useEffect, useRef } from 'react';
+import ChatPanel from './ChatPanel';
+import { ensureSeed } from './seed';
+
+// The app opens on a lived-in workspace: seed it before React mounts.
+ensureSeed();
+
+function readLS<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
 import { 
   Home, Calendar, RotateCw, Target, Zap, BarChart2, Settings, 
   AlertTriangle, Trash2, Plus, Check, Sparkles, Clock, 
   ArrowRight, X, Play, Pause, Square, Undo, ShieldAlert,
   ChevronRight, Download, Upload, RefreshCw, Volume2, Shield,
-  Send, Copy, FileText, Share2, Flame, Award, CheckSquare
+  Send, Copy, FileText, Share2, Flame, Award, CheckSquare, MessageCircle
 } from 'lucide-react';
 
 // ============================================================
@@ -163,16 +177,16 @@ export default function App() {
   // ============================================================
   // APP STATES
   // ============================================================
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [inbox, setInbox] = useState<{ id: string; text: string; createdAt: string }[]>([]);
-  const [routines, setRoutines] = useState<Routine[]>([]);
-  const [medications, setMedications] = useState<Medication[]>([]);
-  const [events, setEvents] = useState<EventLog[]>([]);
-  const [dayState, setDayState] = useState<DayState | null>(null);
-  
-  const [activeTab, setActiveTab] = useState<'home' | 'planner' | 'routines' | 'focus' | 'capture' | 'insights' | 'settings'>('home');
-  const [loading, setLoading] = useState(true);
+  const [profile, setProfile] = useState<Profile | null>(() => readLS<Profile | null>('profile', null));
+  const [tasks, setTasks] = useState<Task[]>(() => readLS<Task[]>('tasks', []));
+  const [inbox, setInbox] = useState<{ id: string; text: string; createdAt: string }[]>(() => readLS('inbox', []));
+  const [routines, setRoutines] = useState<Routine[]>(() => readLS<Routine[]>('routines', []));
+  const [medications, setMedications] = useState<Medication[]>(() => readLS<Medication[]>('medications', []));
+  const [events, setEvents] = useState<EventLog[]>(() => readLS<EventLog[]>('events', []));
+  const [dayState, setDayState] = useState<DayState | null>(() => readLS<DayState | null>('dayState', null));
+
+  const [activeTab, setActiveTab] = useState<'home' | 'planner' | 'routines' | 'focus' | 'chat' | 'capture' | 'insights' | 'settings'>('home');
+  const [loading, setLoading] = useState(false);
 
   // Overlay states
   const [showOnboarding, setShowOnboarding] = useState(false);
@@ -234,8 +248,8 @@ export default function App() {
   const [simulatedVoiceRecording, setSimulatedVoiceRecording] = useState(false);
 
   // Coach Sync & Stimulating Gamification states
-  const [dailyReports, setDailyReports] = useState<DailyReport[]>([]);
-  const [dopamineLevel, setDopamineLevel] = useState<number>(50);
+  const [dailyReports, setDailyReports] = useState<DailyReport[]>(() => readLS<DailyReport[]>('dailyReports', []));
+  const [dopamineLevel, setDopamineLevel] = useState<number>(() => readLS<number>('dopamineLevel', 50));
   const [rewardAnimation, setRewardAnimation] = useState<{ show: boolean; text: string; emoji: string } | null>(null);
   const [isTransmittingReport, setIsTransmittingReport] = useState<boolean>(false);
   const [transmissionProgress, setTransmissionProgress] = useState<number>(0);
@@ -694,7 +708,7 @@ export default function App() {
       }
     } catch (err) {
       console.error(err);
-      alert('AI is restabilizing. Manual breakdown triggered.');
+      alert('Could not reach the helper right now. Add the steps yourself.');
     } finally {
       setIsProcessingAI(prev => ({ ...prev, [taskId]: false }));
     }
@@ -1517,6 +1531,14 @@ export default function App() {
               <Clock className="w-3.5 h-3.5 text-[#1F6F63]" />
               {dayState?.date || getTodayStr()}
             </span>
+            <button
+              onClick={() => setActiveTab('settings')}
+              aria-label="Settings"
+              title="Settings"
+              className={`w-8 h-8 rounded-full border border-[#E4DFD5] bg-white flex items-center justify-center transition-all ${activeTab === 'settings' ? 'text-[#1F6F63] border-[#1F6F63]' : 'text-[#6B7075] hover:text-[#1F6F63]'}`}
+            >
+              <Settings className="w-4 h-4" />
+            </button>
             {dayState?.status === 'not_started' && (
               <button 
                 onClick={openMorningResetPlan} 
@@ -1987,7 +2009,7 @@ export default function App() {
                               className="text-xs text-[#1F6F63] hover:underline flex items-center gap-1 font-semibold"
                             >
                               <Sparkles className="w-3.5 h-3.5" />
-                              {isProcessingAI[task.id] ? 'AI breaking down...' : '🧩 AI Break Down'}
+                              {isProcessingAI[task.id] ? 'Breaking it down...' : '🧩 Suggest steps'}
                             </button>
                           </div>
 
@@ -2333,7 +2355,7 @@ export default function App() {
                           className="bg-[#1F6F63] text-white text-xs font-bold py-1.5 px-3 rounded-full flex items-center gap-1 hover:bg-[#153F38]"
                         >
                           <Sparkles className="w-3 h-3" />
-                          {isProcessingAI[`inbox_${index}`] ? 'Structuring...' : '📋 AI to Task'}
+                          {isProcessingAI[`inbox_${index}`] ? 'Structuring...' : '📋 Turn into task'}
                         </button>
                         <button 
                           onClick={() => processCaptureInboxItem(item.text, index, 'routine')}
@@ -2422,7 +2444,7 @@ export default function App() {
                     disabled={isGeneratingFeedback}
                     className="bg-[#1F6F63] hover:bg-[#153F38] text-white text-sm font-semibold py-2.5 px-6 rounded-full flex items-center justify-center gap-2 mx-auto transition-all"
                   >
-                    {isGeneratingFeedback ? 'Analyzing Logs...' : '🤖 Generate Coach Insights'}
+                    {isGeneratingFeedback ? 'Writing notes...' : '📝 Coach notes (template)'}
                   </button>
                 </div>
 
@@ -3099,6 +3121,7 @@ export default function App() {
             </div>
           </div>
         )}
+        {activeTab === 'chat' && <ChatPanel />}
       </main>
 
       {/* ============================================================
@@ -3107,382 +3130,54 @@ export default function App() {
       <nav className="fixed bottom-0 left-0 right-0 bg-[#F6F3ED]/95 backdrop-blur-md border-t border-[#1F6F63]/20 py-2 px-1 flex justify-around items-center z-40 shadow-lg">
         <button 
           onClick={() => setActiveTab('home')}
-          className={`flex flex-col items-center justify-center p-2 rounded-xl transition-all ${activeTab === 'home' ? 'text-[#1F6F63] font-bold scale-105' : 'text-[#6B7075] scale-95 hover:text-[#1F6F63]'}`}
+          className={`flex-1 min-w-0 flex flex-col items-center justify-center px-0.5 py-1.5 rounded-xl transition-all ${activeTab === 'home' ? 'text-[#1F6F63] font-bold scale-105' : 'text-[#6B7075] scale-95 hover:text-[#1F6F63]'}`}
         >
           <Home className="w-5.5 h-5.5" />
-          <span className="text-[10px] mt-0.5 uppercase tracking-wider font-semibold">Home</span>
+          <span className="text-[9px] mt-0.5 uppercase tracking-wide font-semibold w-full text-center truncate">Home</span>
         </button>
         <button 
           onClick={() => setActiveTab('planner')}
-          className={`flex flex-col items-center justify-center p-2 rounded-xl transition-all ${activeTab === 'planner' ? 'text-[#1F6F63] font-bold scale-105' : 'text-[#6B7075] scale-95 hover:text-[#1F6F63]'}`}
+          className={`flex-1 min-w-0 flex flex-col items-center justify-center px-0.5 py-1.5 rounded-xl transition-all ${activeTab === 'planner' ? 'text-[#1F6F63] font-bold scale-105' : 'text-[#6B7075] scale-95 hover:text-[#1F6F63]'}`}
         >
           <Calendar className="w-5.5 h-5.5" />
-          <span className="text-[10px] mt-0.5 uppercase tracking-wider font-semibold">Planner</span>
+          <span className="text-[9px] mt-0.5 uppercase tracking-wide font-semibold w-full text-center truncate">Planner</span>
         </button>
         <button 
           onClick={() => setActiveTab('routines')}
-          className={`flex flex-col items-center justify-center p-2 rounded-xl transition-all ${activeTab === 'routines' ? 'text-[#1F6F63] font-bold scale-105' : 'text-[#6B7075] scale-95 hover:text-[#1F6F63]'}`}
+          className={`flex-1 min-w-0 flex flex-col items-center justify-center px-0.5 py-1.5 rounded-xl transition-all ${activeTab === 'routines' ? 'text-[#1F6F63] font-bold scale-105' : 'text-[#6B7075] scale-95 hover:text-[#1F6F63]'}`}
         >
           <RotateCw className="w-5.5 h-5.5" />
-          <span className="text-[10px] mt-0.5 uppercase tracking-wider font-semibold">Routines</span>
+          <span className="text-[9px] mt-0.5 uppercase tracking-wide font-semibold w-full text-center truncate">Routines</span>
         </button>
         <button 
           onClick={() => setActiveTab('focus')}
-          className={`flex flex-col items-center justify-center p-2 rounded-xl transition-all ${activeTab === 'focus' ? 'text-[#1F6F63] font-bold scale-105' : 'text-[#6B7075] scale-95 hover:text-[#1F6F63]'}`}
+          className={`flex-1 min-w-0 flex flex-col items-center justify-center px-0.5 py-1.5 rounded-xl transition-all ${activeTab === 'focus' ? 'text-[#1F6F63] font-bold scale-105' : 'text-[#6B7075] scale-95 hover:text-[#1F6F63]'}`}
         >
           <Target className="w-5.5 h-5.5" />
-          <span className="text-[10px] mt-0.5 uppercase tracking-wider font-semibold">Focus</span>
+          <span className="text-[9px] mt-0.5 uppercase tracking-wide font-semibold w-full text-center truncate">Focus</span>
         </button>
         <button 
           onClick={() => setActiveTab('capture')}
-          className={`flex flex-col items-center justify-center p-2 rounded-xl transition-all ${activeTab === 'capture' ? 'text-[#1F6F63] font-bold scale-105' : 'text-[#6B7075] scale-95 hover:text-[#1F6F63]'}`}
+          className={`flex-1 min-w-0 flex flex-col items-center justify-center px-0.5 py-1.5 rounded-xl transition-all ${activeTab === 'capture' ? 'text-[#1F6F63] font-bold scale-105' : 'text-[#6B7075] scale-95 hover:text-[#1F6F63]'}`}
         >
           <Zap className="w-5.5 h-5.5" />
-          <span className="text-[10px] mt-0.5 uppercase tracking-wider font-semibold">Capture</span>
+          <span className="text-[9px] mt-0.5 uppercase tracking-wide font-semibold w-full text-center truncate">Capture</span>
         </button>
         <button 
           onClick={() => setActiveTab('insights')}
-          className={`flex flex-col items-center justify-center p-2 rounded-xl transition-all ${activeTab === 'insights' ? 'text-[#1F6F63] font-bold scale-105' : 'text-[#6B7075] scale-95 hover:text-[#1F6F63]'}`}
+          className={`flex-1 min-w-0 flex flex-col items-center justify-center px-0.5 py-1.5 rounded-xl transition-all ${activeTab === 'insights' ? 'text-[#1F6F63] font-bold scale-105' : 'text-[#6B7075] scale-95 hover:text-[#1F6F63]'}`}
         >
           <BarChart2 className="w-5.5 h-5.5" />
-          <span className="text-[10px] mt-0.5 uppercase tracking-wider font-semibold">Insights</span>
+          <span className="text-[9px] mt-0.5 uppercase tracking-wide font-semibold w-full text-center truncate">Insights</span>
         </button>
         <button 
-          onClick={() => setActiveTab('settings')}
-          className={`flex flex-col items-center justify-center p-2 rounded-xl transition-all ${activeTab === 'settings' ? 'text-[#1F6F63] font-bold scale-105' : 'text-[#6B7075] scale-95 hover:text-[#1F6F63]'}`}
+          onClick={() => setActiveTab('chat')}
+          className={`flex-1 min-w-0 flex flex-col items-center justify-center px-0.5 py-1.5 rounded-xl transition-all ${activeTab === 'chat' ? 'text-[#1F6F63] font-bold scale-105' : 'text-[#6B7075] scale-95 hover:text-[#1F6F63]'}`}
         >
-          <Settings className="w-5.5 h-5.5" />
-          <span className="text-[10px] mt-0.5 uppercase tracking-wider font-semibold">Config</span>
+          <MessageCircle className="w-5.5 h-5.5" />
+          <span className="text-[9px] mt-0.5 uppercase tracking-wide font-semibold w-full text-center truncate">Chat</span>
         </button>
       </nav>
-
-      {/* ============================================================
-          ONBOARDING OVERLAY
-          ============================================================ */}
-      {showOnboarding && (
-        <div className="fixed inset-0 bg-[#F6F3ED] z-50 overflow-y-auto">
-          <div className="min-h-full flex items-center justify-center p-4">
-          <div className="max-w-2xl w-full bg-white border border-[#E4DFD5] p-8 md:p-12 rounded-[40px] shadow-xl my-8">
-            {onboardingStep === 'welcome' ? (
-              <div className="space-y-8 animate-fadeIn">
-                <div className="text-center space-y-3">
-                  <div className="inline-flex items-center justify-center bg-[#1F6F63]/10 text-[#1F6F63] p-4 rounded-full mb-2">
-                    <Sparkles className="w-10 h-10 animate-pulse" />
-                  </div>
-                  <h2 className="text-4xl font-fraunces font-medium text-[#153F38]">The Wired Leader</h2>
-                  <p className="text-[#6B7075] max-w-md mx-auto text-sm leading-relaxed">
-                    Welcome. Standard planners demand rigid consistency. We build a supportive, adaptive shell around your attention span instead.
-                  </p>
-                  <button
-                    onClick={() => setOnboardingStep('quiz')}
-                    className="w-full max-w-md mx-auto bg-[#1F6F63] hover:bg-[#153F38] text-white py-4 rounded-full font-bold shadow-lg flex items-center justify-center gap-2 group transition-all text-sm"
-                  >
-                    Start the 5-Question Quiz
-                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                  </button>
-                </div>
-
-                <div className="border-t border-[#E4DFD5] pt-6 space-y-6">
-                  <h3 className="font-fraunces text-lg text-[#153F38] font-semibold">How we protect your focus:</h3>
-                  
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="p-4 bg-[#F6F3ED] rounded-2xl border border-[#E4DFD5] space-y-2">
-                      <div className="flex items-center gap-2 text-[#1F6F63] font-bold text-sm">
-                        <Target className="w-4 h-4" />
-                        <span>1. Micro-Focus Anchoring</span>
-                      </div>
-                      <p className="text-xs text-[#6B7075] leading-relaxed">
-                        Say goodbye to massive, overwhelming task lists. We hide backlogs and anchor your focus on exactly ONE micro-step with quick custom timers.
-                      </p>
-                    </div>
-
-                    <div className="p-4 bg-[#F6F3ED] rounded-2xl border border-[#E4DFD5] space-y-2">
-                      <div className="flex items-center gap-2 text-[#1F6F63] font-bold text-sm">
-                        <Zap className="w-4 h-4" />
-                        <span>2. Frictionless Captures</span>
-                      </div>
-                      <p className="text-xs text-[#6B7075] leading-relaxed">
-                        Got a messy brain-dump or raw voice note? Log it instantly in your Capture Inbox without worry. Our AI coach Hisham will sort it later.
-                      </p>
-                    </div>
-
-                    <div className="p-4 bg-[#F6F3ED] rounded-2xl border border-[#E4DFD5] space-y-2">
-                      <div className="flex items-center gap-2 text-[#1F6F63] font-bold text-sm">
-                        <RotateCw className="w-4 h-4" />
-                        <span>3. Zero-Guilt Daily Loops</span>
-                      </div>
-                      <p className="text-xs text-[#6B7075] leading-relaxed">
-                        Start fresh with a quick Morning Reset (limit to 5 tasks). Close with an Evening Reflection to carry over or defer leftovers without feeling like a failure.
-                      </p>
-                    </div>
-
-                    <div className="p-4 bg-[#F6F3ED] rounded-2xl border border-[#E4DFD5] space-y-2">
-                      <div className="flex items-center gap-2 text-[#1F6F63] font-bold text-sm">
-                        <Shield className="w-4 h-4" />
-                        <span>4. Emergency Rescue Shield</span>
-                      </div>
-                      <p className="text-xs text-[#6B7075] leading-relaxed">
-                        Feeling frozen or deep in avoidance? Activate the support shield to triage your workload into manageable, guilt-free buckets in one click.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="bg-[#1F6F63]/5 p-5 rounded-2xl border border-[#1F6F63]/10 space-y-2">
-                  <h4 className="text-xs uppercase tracking-wider font-bold text-[#1F6F63]">The Next Step</h4>
-                  <p className="text-xs text-[#2c3138] leading-relaxed">
-                    Next, a short 5-question quiz about your daily friction patterns (starting tasks, time awareness, or keeping routines). It tunes Hisham's coaching pace to you. It is not a medical assessment or diagnosis.
-                  </p>
-                </div>
-
-                <button 
-                  onClick={() => setOnboardingStep('quiz')}
-                  className="w-full bg-[#1F6F63] hover:bg-[#153F38] text-white py-4 rounded-full font-bold shadow-lg flex items-center justify-center gap-2 group transition-all text-sm"
-                >
-                  Start the 5-Question Quiz 
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-8 animate-fadeIn">
-                <div className="text-center space-y-1">
-                  <span className="text-[10px] uppercase tracking-wider font-bold text-[#1F6F63] bg-[#1F6F63]/10 px-3 py-1 rounded-full">Quiz</span>
-                  <h2 className="text-3xl font-fraunces font-medium text-[#153F38]">Daily Friction Quiz</h2>
-                  <p className="text-xs text-[#6B7075]">We tailor the interface triggers based on your executive function needs.</p>
-                </div>
-
-                <form onSubmit={handleOnboardingSubmit} className="space-y-8">
-                  {/* QUESTION 1 (Checkboxes) */}
-                  <div className="space-y-3 p-6 bg-[#F6F3ED] rounded-3xl border border-[#E4DFD5]">
-                    <div className="space-y-1">
-                      <span className="text-[10px] uppercase tracking-wider font-bold text-[#6B7075]">Question 1 (Select all that apply)</span>
-                      <h4 className="text-sm font-bold text-[#22262B] leading-snug">Which day-to-day friction zones affect you the most?</h4>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
-                      {[
-                        { key: 'freeze_initiation', text: 'Task freeze / avoiding hard starts' },
-                        { key: 'hyperfocus_lost', text: 'Hyperfocus traps / losing track of schedules' },
-                        { key: 'routine_fade', text: 'Routines and habits fading after a few days' },
-                        { key: 'mid_switch', text: 'Randomly jumping between tasks mid-way' },
-                        { key: 'paralysis_list', text: 'Chest tightness / paralysis seeing long lists' },
-                        { key: 'time_underestimate', text: 'Underestimating task durations by 2x or 3x' }
-                      ].map(opt => {
-                        const isSelected = (onboardingAnswers.q1 || []).includes(opt.key);
-                        return (
-                          <button
-                            type="button"
-                            key={opt.key}
-                            onClick={() => {
-                              const curr = onboardingAnswers.q1 || [];
-                              const updated = curr.includes(opt.key) 
-                                ? curr.filter((v: string) => v !== opt.key) 
-                                : [...curr, opt.key];
-                              setOnboardingAnswers({ ...onboardingAnswers, q1: updated });
-                            }}
-                            className={`p-3 rounded-xl border text-left text-xs font-semibold flex items-start gap-2.5 transition-all ${
-                              isSelected 
-                                ? 'bg-[#1F6F63]/10 border-[#1F6F63] text-[#1F6F63]' 
-                                : 'bg-white border-[#E4DFD5] text-[#22262B] hover:border-[#1F6F63]'
-                            }`}
-                          >
-                            <span className={`w-4 h-4 shrink-0 rounded flex items-center justify-center text-[10px] border ${
-                              isSelected ? 'bg-[#1F6F63] border-[#1F6F63] text-white' : 'border-[#6B7075] bg-white'
-                            }`}>
-                              {isSelected && '✓'}
-                            </span>
-                            <span>{opt.text}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* QUESTION 2 (Radio) */}
-                  <div className="space-y-3 p-6 bg-[#F6F3ED] rounded-3xl border border-[#E4DFD5]">
-                    <div className="space-y-1">
-                      <span className="text-[10px] uppercase tracking-wider font-bold text-[#6B7075]">Question 2 (Single Choice)</span>
-                      <h4 className="text-sm font-bold text-[#22262B] leading-snug">How does the flow of "Time" feel to your brain?</h4>
-                    </div>
-                    <div className="space-y-2 pt-2">
-                      {[
-                        { key: 'time_blur', text: 'A continuous blur — I only notice it when a deadline actively screams' },
-                        { key: 'time_anxiety', text: 'A heavy source of constant anxiety, keeping me frozen and defensive' },
-                        { key: 'time_irrelevant', text: 'Time is irrelevant — I work in fits of passion and drop schedules' }
-                      ].map(opt => {
-                        const isSelected = onboardingAnswers.q2 === opt.key;
-                        return (
-                          <button
-                            type="button"
-                            key={opt.key}
-                            onClick={() => setOnboardingAnswers({ ...onboardingAnswers, q2: opt.key })}
-                            className={`w-full p-3.5 rounded-xl border text-left text-xs font-semibold flex items-center gap-2.5 transition-all ${
-                              isSelected 
-                                ? 'bg-[#1F6F63]/10 border-[#1F6F63] text-[#1F6F63]' 
-                                : 'bg-white border-[#E4DFD5] text-[#22262B] hover:border-[#1F6F63]'
-                            }`}
-                          >
-                            <span className={`w-4 h-4 shrink-0 rounded-full flex items-center justify-center border ${
-                              isSelected ? 'border-4 border-[#1F6F63]' : 'border-[#6B7075] bg-white'
-                            }`} />
-                            <span>{opt.text}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* QUESTION 3 (Checkboxes) */}
-                  <div className="space-y-3 p-6 bg-[#F6F3ED] rounded-3xl border border-[#E4DFD5]">
-                    <div className="space-y-1">
-                      <span className="text-[10px] uppercase tracking-wider font-bold text-[#6B7075]">Question 3 (Select all that apply)</span>
-                      <h4 className="text-sm font-bold text-[#22262B] leading-snug">How do you react to a massive, messy backlog?</h4>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
-                      {[
-                        { key: 'distress_freeze', text: 'I freeze instantly, ignore the list, and find a distraction' },
-                        { key: 'random_priority', text: 'I pick random low-hanging fruit without priority' },
-                        { key: 'overestimate_capacity', text: 'I plan 15 items, do none, and feel intense guilt' },
-                        { key: 'forget_backlog', text: 'I completely forget the list even exists' }
-                      ].map(opt => {
-                        const isSelected = (onboardingAnswers.q3 || []).includes(opt.key);
-                        return (
-                          <button
-                            type="button"
-                            key={opt.key}
-                            onClick={() => {
-                              const curr = onboardingAnswers.q3 || [];
-                              const updated = curr.includes(opt.key) 
-                                ? curr.filter((v: string) => v !== opt.key) 
-                                : [...curr, opt.key];
-                              setOnboardingAnswers({ ...onboardingAnswers, q3: updated });
-                            }}
-                            className={`p-3 rounded-xl border text-left text-xs font-semibold flex items-start gap-2.5 transition-all ${
-                              isSelected 
-                                ? 'bg-[#1F6F63]/10 border-[#1F6F63] text-[#1F6F63]' 
-                                : 'bg-white border-[#E4DFD5] text-[#22262B] hover:border-[#1F6F63]'
-                            }`}
-                          >
-                            <span className={`w-4 h-4 shrink-0 rounded flex items-center justify-center text-[10px] border ${
-                              isSelected ? 'bg-[#1F6F63] border-[#1F6F63] text-white' : 'border-[#6B7075] bg-white'
-                            }`}>
-                              {isSelected && '✓'}
-                            </span>
-                            <span>{opt.text}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* QUESTION 4 (Radio) */}
-                  <div className="space-y-3 p-6 bg-[#F6F3ED] rounded-3xl border border-[#E4DFD5]">
-                    <div className="space-y-1">
-                      <span className="text-[10px] uppercase tracking-wider font-bold text-[#6B7075]">Question 4 (Single Choice)</span>
-                      <h4 className="text-sm font-bold text-[#22262B] leading-snug">What is your preferred mode of executive coaching guidance?</h4>
-                    </div>
-                    <div className="space-y-2 pt-2">
-                      {[
-                        { key: 'minimalist_one_step', text: 'Absolute Minimalism: Show me exactly ONE thing at a time' },
-                        { key: 'buffers_warnings', text: 'Time Buffers: Constant countdown warnings & time checkpoints' },
-                        { key: 'routine_nudge', text: 'Structure Loops: Reminders to lock morning lists & meds' }
-                      ].map(opt => {
-                        const isSelected = onboardingAnswers.q4 === opt.key;
-                        return (
-                          <button
-                            type="button"
-                            key={opt.key}
-                            onClick={() => setOnboardingAnswers({ ...onboardingAnswers, q4: opt.key })}
-                            className={`w-full p-3.5 rounded-xl border text-left text-xs font-semibold flex items-center gap-2.5 transition-all ${
-                              isSelected 
-                                ? 'bg-[#1F6F63]/10 border-[#1F6F63] text-[#1F6F63]' 
-                                : 'bg-white border-[#E4DFD5] text-[#22262B] hover:border-[#1F6F63]'
-                            }`}
-                          >
-                            <span className={`w-4 h-4 shrink-0 rounded-full flex items-center justify-center border ${
-                              isSelected ? 'border-4 border-[#1F6F63]' : 'border-[#6B7075] bg-white'
-                            }`} />
-                            <span>{opt.text}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* QUESTION 5 (Checkboxes) */}
-                  <div className="space-y-3 p-6 bg-[#F6F3ED] rounded-3xl border border-[#E4DFD5]">
-                    <div className="space-y-1">
-                      <span className="text-[10px] uppercase tracking-wider font-bold text-[#6B7075]">Question 5 (Select all that apply)</span>
-                      <h4 className="text-sm font-bold text-[#22262B] leading-snug">Which critical risk states do you frequently experience?</h4>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
-                      {[
-                        { key: 'skip_basic_needs', text: 'Skipping meals, hydration, or breaks during hyperfocus' },
-                        { key: 'guilt_shame', text: 'Guilt/shame over overdue tasks making me avoid opening apps' },
-                        { key: 'forget_meds', text: 'Routine lapse — forgetting daily ADHD meds or water checks' },
-                        { key: 'no_morning_reset', text: 'Starting the workday without declaring a single priority' }
-                      ].map(opt => {
-                        const isSelected = (onboardingAnswers.q5 || []).includes(opt.key);
-                        return (
-                          <button
-                            type="button"
-                            key={opt.key}
-                            onClick={() => {
-                              const curr = onboardingAnswers.q5 || [];
-                              const updated = curr.includes(opt.key) 
-                                ? curr.filter((v: string) => v !== opt.key) 
-                                : [...curr, opt.key];
-                              setOnboardingAnswers({ ...onboardingAnswers, q5: updated });
-                            }}
-                            className={`p-3 rounded-xl border text-left text-xs font-semibold flex items-start gap-2.5 transition-all ${
-                              isSelected 
-                                ? 'bg-[#1F6F63]/10 border-[#1F6F63] text-[#1F6F63]' 
-                                : 'bg-white border-[#E4DFD5] text-[#22262B] hover:border-[#1F6F63]'
-                            }`}
-                          >
-                            <span className={`w-4 h-4 shrink-0 rounded flex items-center justify-center text-[10px] border ${
-                              isSelected ? 'bg-[#1F6F63] border-[#1F6F63] text-white' : 'border-[#6B7075] bg-white'
-                            }`}>
-                              {isSelected && '✓'}
-                            </span>
-                            <span>{opt.text}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div className="flex gap-4 pt-4">
-                    <button
-                      type="button"
-                      onClick={() => setOnboardingStep('welcome')}
-                      className="w-1/3 bg-white hover:bg-[#F6F3ED] text-[#1F6F63] border border-[#E4DFD5] py-3.5 rounded-full font-bold text-sm transition-all"
-                    >
-                      ← Back
-                    </button>
-                    <button 
-                      type="submit" 
-                      disabled={!onboardingAnswers.q2 || !onboardingAnswers.q4}
-                      className={`w-2/3 py-3.5 rounded-full font-bold shadow-lg transition-all flex items-center justify-center gap-2 text-sm ${
-                        (!onboardingAnswers.q2 || !onboardingAnswers.q4)
-                          ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                          : 'bg-[#1F6F63] hover:bg-[#153F38] text-white'
-                      }`}
-                    >
-                      Generate Cognitive Support Profile
-                    </button>
-                  </div>
-                  {(!onboardingAnswers.q2 || !onboardingAnswers.q4) && (
-                    <p className="text-[11px] text-center text-[#B8892B] font-semibold animate-pulse">
-                      * Please select an option for the single choice Questions (2 & 4) to proceed.
-                    </p>
-                  )}
-                </form>
-              </div>
-            )}
-          </div>
-          </div>
-        </div>
-      )}
 
       {/* ============================================================
           MORNING RESET (Start My Day) OVERLAY
