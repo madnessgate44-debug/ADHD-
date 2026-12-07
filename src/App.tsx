@@ -3128,11 +3128,11 @@ export default function App() {
               </div>
               <h2 className="font-fraunces text-xl text-[#153F38]">Talk to Instinct</h2>
               <p className="text-sm text-[#6B7075] leading-relaxed">
-                Chat inside the app is off for now. This opens WhatsApp; pick your chat with Instinct there and write or
+                Chat inside the app is off for now. This opens your WhatsApp thread with Instinct, where you can write or
                 send a voice note.
               </p>
               <a
-                href="https://wa.me/?text=%D8%A8%D9%83%D8%AA%D8%A8%D9%84%D9%83+%D9%85%D9%86+%D8%AA%D8%B7%D8%A8%D9%8A%D9%82+%D8%A7%D9%84%D9%80+ADHD."
+                href="https://wa.me/16508702892?text=%D8%A8%D9%83%D8%AA%D8%A8%D9%84%D9%83+%D9%85%D9%86+%D8%AA%D8%B7%D8%A8%D9%8A%D9%82+%D8%A7%D9%84%D9%80+ADHD."
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-2 bg-[#1F6F63] text-white text-sm font-bold px-5 py-3 rounded-full"
