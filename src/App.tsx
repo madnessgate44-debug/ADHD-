@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef } from 'react';
-import ChatPanel from './ChatPanel';
 import { ensureSeed } from './seed';
 
 // The app opens on a lived-in workspace: seed it before React mounts.
@@ -3121,7 +3120,31 @@ export default function App() {
             </div>
           </div>
         )}
-        {activeTab === 'chat' && <ChatPanel />}
+        {activeTab === 'chat' && (
+          <div className="space-y-4 animate-fadeIn">
+            <div className="bg-white border border-[#E4DFD5] rounded-3xl shadow-sm p-6 text-center space-y-4">
+              <div className="w-12 h-12 rounded-full bg-[#1F6F63] mx-auto flex items-center justify-center text-[#E8D5B5] text-lg font-bold">
+                I
+              </div>
+              <h2 className="font-fraunces text-xl text-[#153F38]">Talk to Instinct</h2>
+              <p className="text-sm text-[#6B7075] leading-relaxed">
+                Chat inside the app is off for now. This opens WhatsApp; pick your chat with Instinct there and write or
+                send a voice note.
+              </p>
+              <a
+                href="https://wa.me/?text=%D8%A8%D9%83%D8%AA%D8%A8%D9%84%D9%83+%D9%85%D9%86+%D8%AA%D8%B7%D8%A8%D9%8A%D9%82+%D8%A7%D9%84%D9%80+ADHD."
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 bg-[#1F6F63] text-white text-sm font-bold px-5 py-3 rounded-full"
+              >
+                Open WhatsApp
+              </a>
+              <p className="text-[11px] text-[#9A9E9F] leading-relaxed">
+                It leaves the app. Nothing is sent until you press send in WhatsApp.
+              </p>
+            </div>
+          </div>
+        )}
       </main>
 
       {/* ============================================================
